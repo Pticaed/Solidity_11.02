@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>sample contract</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            display: flex;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .container {
+            width: 900px;
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            color: #38bdf8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            background: #22c55e;
+            color: black;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #16a34a;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #0f172a;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: #334155;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+        }
+
+        th {
+            color: #38bdf8;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #1e293b;
+        }
+
+        tbody tr:hover {
+            background: #1e293b;
+        }
+
+        img {
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Storage</h1>
+
+    <div class="form">
+        <input type="text" id="p_name" placeholder="Product name">
+        <input type="text" id="p_desc" placeholder="Description">
+        <input type="text" id="p_img" placeholder="Image URL">
+        <button id="add_btn">Add Product</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Account</th>
+                <th>Timestamp</th>
+                <th>Image</th>
+            </tr>
+        </thead>
+        <tbody id="product_list"></tbody>
+    </table>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.15.0/ethers.umd.min.js"></script>
+<script src="contract_abi.js"></script>
+
+<script>
+    const contract_address = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+    async function start() {
+        if (!window.ethereum) return;
+        const provider = new ethers.BrowserProvider(window.ethereum);
+
+        document.getElementById("add_btn").onclick = async () => {
+            await window.ethereum.request({ method: 'eth_requestAccounts' });
+            const signer = await provider.getSigner();
+            const contract = new ethers.Contract(contract_address, abi, signer);
+            
+            const name = document.getElementById('p_name').value;
+            const desc = document.getElementById('p_desc').value;
+            const img = document.getElementById('p_img').value;
+
+            const tx = await contract.addProduct(name, desc, img);
+            await tx.wait();
+            render(); 
+        };
+
+        async function render() {
+            const contract = new ethers.Contract(contract_address, abi, provider);
+            const products = await contract.getAllProducts();
+            const list = document.getElementById('product_list');
+            list.innerHTML = "";
+
+            products.forEach(p => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${p.name}</td>
+                    <td>${p.description}</td>
+                    <td>${p.creator}</td>
+                    <td>${Number(p.timestamp)}</td>
+                    <td><img src="${p.imageUrl}" width="50"></td>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        render();
+    }
+
+    start();
+</script>
+
+</body>
+</html>
